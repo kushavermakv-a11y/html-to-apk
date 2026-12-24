@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Temple Dash</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: #14100b;
+      color: #fef3c7;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    #hud {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .pill {
+      background: rgba(20, 16, 11, 0.72);
+      border: 1px solid rgba(245, 158, 11, 0.6);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 15px;
+      color: #fde68a;
+      backdrop-filter: blur(4px);
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 11, 7, 0.84);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+    h1 {
+      font-size: 38px;
+      color: #fbbf24;
+      text-shadow: 0 4px 20px rgba(245, 158, 11, 0.5);
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+    p {
+      font-size: 15px;
+      color: #e7e5e4;
+      max-width: 300px;
+      line-height: 1.5;
+      margin-bottom: 24px;
+    }
+    button {
+      background: linear-gradient(135deg, #f59e0b, #b45309);
+      color: #1c1917;
+      border: none;
+      padding: 14px 40px;
+      font-size: 18px;
+      font-weight: 800;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.4);
+    }
+    button:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+  <div id="hud">
+    <div class="pill">Dist: <span id="dist">0</span>m</div>
+    <div class="pill">🪙 <span id="coins">0</span></div>
+    <div class="pill">Best: <span id="best">0</span>m</div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div id="overlay">
+    <h1 id="title">TEMPLE DASH</h1>
+    <p id="subtitle">Swipe <b>Left / Right</b> lane badalne ke liye, <b>Up</b> jump karne ke liye aur <b>Down</b> slide karne ke liye!</p>
+    <button id="startBtn">RUN</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+    const distEl = document.getElementById('dist');
+    const coinsEl = document.getElementById('coins');
+    const bestEl = document.getElementById('best');
+    const overlay = document.getElementById('overlay');
+    const titleEl = document.getElementById('title');
+    const subtitleEl = document.getElementById('subtitle');
+    const startBtn = document.getElementById('startBtn');
+
+    let w, h;
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let playing = false;
+    let animId;
+    let distance = 0;
+    let coins = 0;
+    let best = Number(localStorage.getItem('templeDashBest') || 0);
+    bestEl.textContent = best;
+
+    let speed = 14;
+    let roadOffset = 0;
+    let spawnCooldown = 0;
+    let entities = [];
+
+    const player = {
+      lane: 0, // -1, 0, 1
+      visualLane: 0,
+      yOffset: 0,
+      vy: 0,
+      jumping: false,
+      sliding: false,
+      slideTimer: 0
+    };
+
+    // 3D-style perspective projection
+    function project(lane, z) {
+      const horizonY = h * 0.28;
+      const fov = 260;
+      const scale = fov / (fov + z);
+      const roadWidthAtPlayer = Math.min(w * 0.85, 420);
+      const laneSpacing = (roadWidthAtPlayer / 3) * scale;
+      const x = w / 2 + lane * laneSpacing;
+      const y = horizonY + (h - horizonY - 40) * scale;
+      return { x, y, scale };
+    }
+
+    function moveLeft() {
+      if (playing && player.lane > -1) player.lane--;
+    }
+    function moveRight() {
+      if (playing && player.lane < 1) player.lane++;
+    }
+    function jump() {
+      if (playing && !player.jumping) {
+        player.jumping = true;
+        player.sliding = false;
+        player.vy = 18;
+      }
+    }
+    function slide() {
+      if (playing && !player.sliding) {
+        player.sliding = true;
+        player.slideTimer = 28;
+        if (player.jumping) player.vy = -16;
+      }
+    }
+
+    // Touch swipe controls
+    let startX = 0, startY = 0;
+    canvas.addEventListener('touchstart', (e) => {
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    canvas.addEventListener('touchend', (e) => {
+      if (!playing) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 28) moveRight();
+        else if (dx < -28) moveLeft();
+      } else {
+        if (dy < -28) jump();
+        else if (dy > 28) slide();
+      }
+    }, { passive: true });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
+      if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') jump();
+      if (e.key === 'ArrowDown' || e.key === 's') slide();
+    });
+
+    function startGame() {
+      distance = 0;
+      coins = 0;
+      speed = 14;
+      entities = [];
+      spawnCooldown = 30;
+      player.lane = 0;
+      player.visualLane = 0;
+      player.yOffset = 0;
+      player.vy = 0;
+      player.jumping = false;
+      player.sliding = false;
+      player.slideTimer = 0;
+      distEl.textContent = '0';
+      coinsEl.textContent = '0';
+      playing = true;
+      overlay.style.display = 'none';
+      loop();
+    }
+
+    function gameOver() {
+      playing = false;
+      cancelAnimationFrame(animId);
+      const d = Math.floor(distance);
+      if (d > best) {
+        best = d;
+        localStorage.setItem('templeDashBest', best);
+        bestEl.textContent = best;
+      }
+      titleEl.textContent = 'CAUGHT!';
+      subtitleEl.textContent = `Aap ${d}m bhaage aur ${coins} coins collect kiye. Best: ${best}m`;
+      startBtn.textContent = 'PLAY AGAIN';
+      overlay.style.display = 'flex';
+    }
+
+    function spawnWave() {
+      const lanes = [-1, 0, 1];
+      const obsLane = lanes[Math.floor(Math.random() * 3)];
+      const r = Math.random();
+      if (r < 0.35) {
+        // Low stone barrier (Jump over)
+        entities.push({ type: 'low', lane: obsLane, z: 1200 });
+      } else if (r < 0.65) {
+        // High wooden arch (Slide under)
+        entities.push({ type: 'high', lane: obsLane, z: 1200 });
+      } else {
+        // Solid temple pillar (Switch lane)
+        entities.push({ type: 'pillar', lane: obsLane, z: 1200 });
+      }
+
+      // Spawn a line of coins in a free lane
+      const coinLane = lanes.filter(l => l !== obsLane)[Math.floor(Math.random() * 2)];
+      for (let i = 0; i < 3; i++) {
+        entities.push({ type: 'coin', lane: coinLane, z: 1150 + i * 95 });
+      }
+    }
+
+    function drawBackground() {
+      const horizonY = h * 0.28;
+      // Jungle dusk sky
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, '#1e293b');
+      sky.addColorStop(0.6, '#3f2e1f');
+      sky.addColorStop(1, '#78350f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, horizonY);
+
+      // Sun
+      ctx.beginPath();
+      ctx.arc(w / 2, horizonY - 10, 48, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.32)';
+      ctx.fill();
+
+      // Jungle ground
+      ctx.fillStyle = '#142615';
+      ctx.fillRect(0, horizonY, w, h - horizonY);
+
+      // Temple stone path trapezoid
+      const pTopL = project(-1.55, 1300);
+      const pTopR = project(1.55, 1300);
+      const pBotL = project(-1.55, 0);
+      const pBotR = project(1.55, 0);
+
+      ctx.beginPath();
+      ctx.moveTo(pTopL.x, pTopL.y);
+      ctx.lineTo(pTopR.x, pTopR.y);
+      ctx.lineTo(pBotR.x, pBotR.y);
+      ctx.lineTo(pBotL.x, pBotL.y);
+      ctx.closePath();
+      ctx.fillStyle = '#574636';
+      ctx.fill();
+
+      // Path borders
+      ctx.strokeStyle = '#a8a29e';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Moving stone tile lines
+      roadOffset = (roadOffset + speed) % 100;
+      ctx.strokeStyle = 'rgba(28, 25, 23, 0.45)';
+      ctx.lineWidth = 2;
+      for (let z = 100 - roadOffset; z < 1300; z += 100) {
+        const l = project(-1.5, z);
+        const r = project(1.5, z);
+        ctx.beginPath();
+        ctx.moveTo(l.x, l.y);
+        ctx.lineTo(r.x, r.y);
+        ctx.stroke();
+      }
+
+      // Lane dividers
+      ctx.strokeStyle = 'rgba(253, 230, 138, 0.25)';
+      [-0.5, 0.5].forEach(d => {
+        const top = project(d, 1300);
+        const bot = project(d, 0);
+        ctx.beginPath();
+        ctx.moveTo(top.x, top.y);
+        ctx.lineTo(bot.x, bot.y);
+        ctx.stroke();
+      });
+    }
+
+    function drawEntity(ent) {
+      const p = project(ent.lane, ent.z);
+      const s = p.scale;
+
+      if (ent.type === 'coin') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - 26 * s, 16 * s, 0, Math.PI * 2);
+        ctx.fillStyle = '#facc15';
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 10 * s;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#fef9c3';
+        ctx.lineWidth = 2 * s;
+        ctx.stroke();
+      } else if (ent.type === 'low') {
+        const bw = 96 * s, bh = 38 * s;
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(p.x - bw / 2, p.y - bh, bw, bh);
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2 * s;
+        ctx.strokeRect(p.x - bw / 2, p.y - bh, bw, bh);
+      } else if (ent.type === 'high') {
+        const bw = 104 * s, bh = 42 * s;
+        const barY = p.y - 98 * s;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(p.x - bw / 2, p.y - 105 * s, 10 * s, 105 * s);
+        ctx.fillRect(p.x + bw / 2 - 10 * s, p.y - 105 * s, 10 * s, 105 * s);
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(p.x - bw / 2, barY, bw, bh);
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2 * s;
+        ctx.strokeRect(p.x - bw / 2, barY, bw, bh);
+      } else if (ent.type === 'pillar') {
+        const bw = 88 * s, bh = 135 * s;
+        ctx.fillStyle = '#44403c';
+        ctx.fillRect(p.x - bw / 2, p.y - bh, bw, bh);
+        ctx.strokeStyle = '#f87171';
+        ctx.lineWidth = 2 * s;
+        ctx.strokeRect(p.x - bw / 2, p.y - bh, bw, bh);
+      }
+    }
+
+    function drawPlayer() {
+      player.visualLane += (player.lane - player.visualLane) * 0.22;
+
+      if (player.jumping) {
+        player.yOffset += player.vy;
+        player.vy -= 1.2;
+        if (player.yOffset <= 0) {
+          player.yOffset = 0;
+          player.vy = 0;
+          player.jumping = false;
+        }
+      }
+      if (player.sliding) {
+        player.slideTimer--;
+        if (player.slideTimer <= 0) player.sliding = false;
+      }
+
+      const p = project(player.visualLane, 20);
+      const pw = player.sliding ? 48 : 36;
+      const ph = player.sliding ? 28 : 68;
+      const px = p.x;
+      const py = p.y - player.yOffset;
+
+      // Shadow
+      ctx.beginPath();
+      ctx.ellipse(px, p.y, 24, 8, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      // Runner body
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.roundRect(px - pw / 2, py - ph, pw, ph, 10);
+      ctx.fill();
+
+      // Head
+      ctx.beginPath();
+      ctx.arc(px, py - ph - 12, 13, 0, Math.PI * 2);
+      ctx.fillStyle = '#fde68a';
+      ctx.fill();
+    }
+
+    function loop() {
+      if (!playing) return;
+      ctx.clearRect(0, 0, w, h);
+
+      distance += speed * 0.025;
+      speed = Math.min(28, 14 + distance * 0.012);
+      distEl.textContent = Math.floor(distance);
+
+      drawBackground();
+
+      spawnCooldown--;
+      if (spawnCooldown <= 0) {
+        spawnWave();
+        spawnCooldown = Math.max(32, 62 - Math.floor(distance * 0.06));
+      }
+
+      // Sort back to front
+      entities.sort((a, b) => b.z - a.z);
+
+      for (let i = entities.length - 1; i >= 0; i--) {
+        const ent = entities[i];
+        ent.z -= speed;
+
+        drawEntity(ent);
+
+        // Collision check near player
+        if (ent.z < 55 && ent.z > 0 && ent.lane === player.lane) {
+          if (ent.type === 'coin') {
+            coins++;
+            coinsEl.textContent = coins;
+            entities.splice(i, 1);
+            continue;
+          } else if (ent.type === 'low' && player.yOffset < 32) {
+            gameOver();
+            return;
+          } else if (ent.type === 'high' && !player.sliding) {
+            gameOver();
+            return;
+          } else if (ent.type === 'pillar') {
+            gameOver();
+            return;
+          }
+        }
+
+        if (ent.z < -80) entities.splice(i, 1);
+      }
+
+      drawPlayer();
+      animId = requestAnimationFrame(loop);
+    }
+
+    startBtn.addEventListener('click', startGame);
+  </script>
+</body>
+</html>
