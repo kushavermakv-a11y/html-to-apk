@@ -1,660 +1,1275 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Temple Dash v2</title>
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="APKForge" />
+  <meta name="description" content="One-Click HTML/ZIP to Android APK & AAB Builder powered by GitHub Actions." />
+  <title>APKForge One-Click — HTML to APK/AAB</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            obsidian: '#0b0f19',
+            surface: '#111827',
+            emeraldGlow: '#10b981',
+            electricBlue: '#3b82f6'
+          },
+          animation: {
+            'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'spin-slow': 'spin 2.2s linear infinite'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Inline Dynamic Manifest for PWA Installability -->
+  <script>
+    const manifest = {
+      name: "APKForge One-Click",
+      short_name: "APKForge",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#0b0f19",
+      theme_color: "#0b0f19",
+      icons: [
+        {
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230b0f19'/%3E%3Cpath d='M96 34l48 28v68l-48 28-48-28V62l48-28z' fill='none' stroke='%2310b981' stroke-width='10' stroke-linejoin='round'/%3E%3Cpath d='M78 96l14 14 26-28' fill='none' stroke='%233b82f6' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }
+      ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+    const manifestLink = document.createElement('link');
+    manifestLink.rel = 'manifest';
+    manifestLink.href = URL.createObjectURL(manifestBlob);
+    document.head.appendChild(manifestLink);
+  </script>
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    /* Custom Glassmorphic & Micro-interaction Styles */
     body {
-      background: #0d0906;
-      color: #fef3c7;
-      font-family: system-ui, -apple-system, sans-serif;
-      overflow: hidden;
-      height: 100vh;
-      width: 100vw;
-      touch-action: none;
+      background-color: #0b0f19;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.14) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.12) 0px, transparent 50%),
+        radial-gradient(at 50% 100%, rgba(99, 102, 241, 0.08) 0px, transparent 55%);
+      background-attachment: fixed;
+      color: #f1f5f9;
+      -webkit-tap-highlight-color: transparent;
     }
-    canvas { display: block; width: 100vw; height: 100vh; }
-    #hud {
-      position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      z-index: 10;
-      pointer-events: none;
+
+    .glass-card {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.55);
     }
-    .hud-group { display: flex; gap: 8px; align-items: center; }
-    .pill {
-      background: rgba(18, 12, 7, 0.78);
-      border: 1px solid rgba(251, 191, 36, 0.55);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-weight: 700;
-      font-size: 14px;
-      color: #fde68a;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+
+    .glass-input {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
-    #soundBtn {
-      pointer-events: auto;
-      background: rgba(18, 12, 7, 0.85);
-      border: 1px solid rgba(251, 191, 36, 0.6);
-      color: #fde68a;
-      border-radius: 999px;
-      padding: 6px 11px;
-      font-size: 14px;
-      cursor: pointer;
+    .glass-input:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
     }
-    #overlay {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(circle at center, rgba(28, 18, 10, 0.72), rgba(9, 6, 4, 0.92));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 20;
+
+    .dropzone-active {
+      border-color: #10b981 !important;
+      background: rgba(16, 185, 129, 0.08) !important;
+      transform: scale(1.01);
     }
-    h1 {
-      font-size: 40px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      background: linear-gradient(180deg, #fffbeb, #fbbf24 55%, #b45309);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 6px 18px rgba(245, 158, 11, 0.45));
-      margin-bottom: 10px;
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981 0%, #3b82f6 100%);
+      box-shadow: 0 8px 25px -6px rgba(16, 185, 129, 0.45);
+      transition: all 0.2s ease;
     }
-    p {
-      font-size: 15px;
-      color: #e7e5e4;
-      max-width: 310px;
-      line-height: 1.55;
-      margin-bottom: 24px;
+    .btn-primary:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 30px -6px rgba(59, 130, 246, 0.55);
     }
-    #startBtn {
-      background: linear-gradient(135deg, #fbbf24, #d97706);
-      color: #1c1917;
-      border: none;
-      padding: 14px 44px;
-      font-size: 18px;
-      font-weight: 900;
-      border-radius: 14px;
-      cursor: pointer;
-      box-shadow: 0 10px 28px rgba(245, 158, 11, 0.45);
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(0px);
     }
-    #startBtn:active { transform: scale(0.96); }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Smooth Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 9999px; }
   </style>
 </head>
-<body>
-  <div id="hud">
-    <div class="hud-group">
-      <div class="pill"><span id="dist">0</span>m</div>
-      <div class="pill">🪙 <span id="coins">0</span></div>
+<body class="min-h-screen font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200 pb-14">
+
+  <!-- Toast Notification Container (No alert() used) -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92vw] max-w-md pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-30 glass-card border-x-0 border-t-0 rounded-none px-4 py-3 sm:px-6">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-3">
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-emerald-400/30 flex items-center justify-center shadow-inner">
+          <svg class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.5 12l2 2 3.5-4" class="text-blue-400" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">
+            APKForge <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-blue-400">One-Click</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 font-medium">Personal GitHub Actions Builder</p>
+        </div>
+      </div>
+
+      <!-- Connection Status Pill & Settings Trigger -->
+      <div class="flex items-center gap-2">
+        <button id="headerStatusBtn" onclick="openSettings()" class="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium bg-slate-800/80 border border-slate-700/80 hover:border-slate-500 transition">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="statusText" class="hidden sm:inline text-slate-300">Setup Needed</span>
+        </button>
+        <button onclick="openSettings()" aria-label="Settings" class="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/80 hover:border-blue-500/50 hover:text-blue-400 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
     </div>
-    <div class="hud-group">
-      <div class="pill">Best <span id="best">0</span>m</div>
-      <button id="soundBtn" aria-label="Toggle Sound">🔊</button>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-3xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+    <!-- Onboarding Banner (Hidden once verified) -->
+    <div id="setupBanner" class="glass-card rounded-2xl p-4 border-l-4 border-l-amber-400 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div class="p-2 rounded-lg bg-amber-500/15 text-amber-400 shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h2 class="text-sm font-semibold text-white">Pehli Baar Setup? (Sirf 1 Minute)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Apna GitHub Token aur Repo details save karein aur 1-Click se workflow setup karein.</p>
+        </div>
+      </div>
+      <button onclick="openSettings()" class="shrink-0 px-4 py-2 rounded-xl bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-semibold hover:bg-amber-500/30 transition">
+        Open Settings
+      </button>
+    </div>
+
+    <!-- PHASE 1: Drag & Drop File Uploader -->
+    <section class="glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-blue-500/20 text-blue-400 text-xs font-bold flex items-center justify-center border border-blue-500/30">1</span>
+          <h2 class="text-sm sm:text-base font-bold text-white">Upload Web App</h2>
+        </div>
+        <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">.HTML or .ZIP</span>
+      </div>
+
+      <!-- Drop Zone -->
+      <div id="dropZone" class="relative border-2 border-dashed border-slate-700 rounded-2xl p-6 sm:p-8 text-center transition-all duration-200 cursor-pointer hover:border-blue-500/60 hover:bg-slate-800/30">
+        <input id="fileInput" type="file" accept=".html,.htm,.zip" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" />
+        <div id="dropEmptyState" class="flex flex-col items-center gap-3 pointer-events-none">
+          <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-500/15 to-emerald-500/15 border border-slate-700 flex items-center justify-center text-blue-400">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-white">Tap or Drag & Drop your file here</p>
+            <p class="text-xs text-slate-400 mt-1">Single <span class="text-emerald-400 font-medium">index.html</span> ya poora <span class="text-blue-400 font-medium">.zip bundle</span></p>
+          </div>
+        </div>
+
+        <!-- Selected File Card -->
+        <div id="fileInfoState" class="hidden flex flex-col sm:flex-row items-center justify-between gap-4 text-left bg-slate-900/80 border border-slate-700/80 rounded-xl p-3.5 relative z-10">
+          <div class="flex items-center gap-3 min-w-0 w-full sm:w-auto">
+            <div id="fileTypeBadge" class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+              HTML
+            </div>
+            <div class="min-w-0 flex-1">
+              <p id="selectedFileName" class="text-sm font-semibold text-white truncate">index.html</p>
+              <p id="selectedFileSize" class="text-xs text-slate-400">0 KB • Ready to push</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
+            <button id="previewBtn" type="button" onclick="openPreview(event)" class="px-3 py-2 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/30 text-xs font-semibold hover:bg-blue-500/25 transition flex items-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+              Preview
+            </button>
+            <button type="button" onclick="clearFile(event)" class="p-2 rounded-lg bg-slate-800 text-slate-400 border border-slate-700 hover:text-rose-400 hover:border-rose-500/40 transition" title="Remove file">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 2: App Configuration -->
+    <section class="glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center gap-2.5">
+        <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-bold flex items-center justify-center border border-emerald-500/30">2</span>
+        <h2 class="text-sm sm:text-base font-bold text-white">App Configuration</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="appNameInput" class="block text-xs font-medium text-slate-400 mb-1.5">App Name</label>
+          <input id="appNameInput" type="text" placeholder="e.g., MyWebApp" value="MyWebApp" oninput="handleAppNameInput(this.value)"
+            class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500" />
+        </div>
+        <div>
+          <label for="packageIdInput" class="block text-xs font-medium text-slate-400 mb-1.5">Package ID <span class="text-slate-500">(Auto-generated)</span></label>
+          <input id="packageIdInput" type="text" placeholder="com.vishesh.myapp" value="com.apkforge.mywebapp"
+            class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm text-white font-mono placeholder-slate-500" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-400 mb-2">Output Format</label>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button type="button" data-format="both" onclick="selectFormat('both')" class="format-btn px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-emerald-500/15 border-emerald-500/50 text-emerald-300">
+            Both (APK + AAB)
+          </button>
+          <button type="button" data-format="apk" onclick="selectFormat('apk')" class="format-btn px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:border-slate-500">
+            APK Only
+          </button>
+          <button type="button" data-format="aab" onclick="selectFormat('aab')" class="format-btn px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:border-slate-500">
+            AAB Only
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PHASE 3: One-Click Build & Live Status Tracker -->
+    <section class="glass-card rounded-2xl p-5 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="w-6 h-6 rounded-full bg-indigo-500/20 text-indigo-400 text-xs font-bold flex items-center justify-center border border-indigo-500/30">3</span>
+          <h2 class="text-sm sm:text-base font-bold text-white">One-Click Build</h2>
+        </div>
+        <span id="elapsedTimer" class="hidden text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full">00:00</span>
+      </div>
+
+      <button id="buildBtn" onclick="startBuildPipeline()" class="w-full btn-primary rounded-2xl py-4 px-6 text-white font-bold text-sm sm:text-base flex items-center justify-center gap-2.5">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>
+        <span>Build APK / AAB Now</span>
+      </button>
+
+      <!-- Live Pipeline Tracker -->
+      <div id="pipelineContainer" class="hidden bg-slate-900/75 border border-slate-800 rounded-2xl p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Live Build Pipeline</h3>
+          <a id="githubLogLink" href="#" target="_blank" rel="noopener" class="hidden text-xs font-medium text-blue-400 hover:text-blue-300 flex items-center gap-1">
+            View Logs on GitHub
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </a>
+        </div>
+
+        <div class="space-y-3" id="pipelineSteps">
+          <!-- Step 1 -->
+          <div id="step-upload" class="flex items-center gap-3 text-sm">
+            <span class="step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-800 text-slate-500 border border-slate-700 shrink-0">1</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-slate-300 step-label">Uploading web bundle to GitHub...</p>
+            </div>
+          </div>
+          <!-- Step 2 -->
+          <div id="step-dispatch" class="flex items-center gap-3 text-sm">
+            <span class="step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-800 text-slate-500 border border-slate-700 shrink-0">2</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-slate-300 step-label">Triggering GitHub Actions workflow...</p>
+            </div>
+          </div>
+          <!-- Step 3 -->
+          <div id="step-build" class="flex items-center gap-3 text-sm">
+            <span class="step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-800 text-slate-500 border border-slate-700 shrink-0">3</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-slate-300 step-label">Compiling Android package (Capacitor + Gradle)...</p>
+            </div>
+          </div>
+          <!-- Step 4 -->
+          <div id="step-artifact" class="flex items-center gap-3 text-sm">
+            <span class="step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-800 text-slate-500 border border-slate-700 shrink-0">4</span>
+            <div class="flex-1 min-w-0">
+              <p class="font-medium text-slate-300 step-label">Ready to Download APK / AAB</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Download Buttons Container -->
+        <div id="downloadContainer" class="hidden pt-3 border-t border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- Recent Builds History -->
+    <section class="glass-card rounded-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm sm:text-base font-bold text-white">Recent Builds History</h2>
+        <button onclick="fetchRecentBuilds()" class="text-xs font-medium text-slate-400 hover:text-white flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/70 border border-slate-700/70 transition">
+          <svg id="refreshHistoryIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          Refresh
+        </button>
+      </div>
+      <div id="historyList" class="space-y-2.5">
+        <p class="text-xs text-slate-500 text-center py-6">Connect your GitHub repository in Settings to load recent builds.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Settings Drawer / Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="glass-card w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-5 border border-slate-700/80">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-lg font-bold text-white">GitHub Connection Settings</h2>
+          <p class="text-xs text-slate-400">Stored 100% locally in your browser (<code class="text-emerald-400">localStorage</code>).</p>
+        </div>
+        <button onclick="closeSettings()" class="p-2 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Inputs -->
+      <div class="space-y-4">
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="ghToken" class="text-xs font-medium text-slate-300">GitHub Personal Access Token (Classic)</label>
+            <button type="button" onclick="toggleTokenHelp()" class="text-[11px] font-medium text-blue-400 hover:underline">How to get Token?</button>
+          </div>
+          <div class="relative">
+            <input id="ghToken" type="password" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+              class="w-full glass-input rounded-xl pl-3.5 pr-11 py-2.5 text-sm text-white font-mono placeholder-slate-600" />
+            <button type="button" onclick="toggleTokenVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+              <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Collapsible Token Guide -->
+          <div id="tokenHelpBox" class="hidden mt-2.5 p-3.5 rounded-xl bg-slate-900/90 border border-blue-500/30 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+            <p class="font-semibold text-blue-400">Sirf 30 seconds mein Token banayein:</p>
+            <ol class="list-decimal list-inside space-y-1 text-slate-400">
+              <li>GitHub → <b>Settings</b> → <b>Developer settings</b></li>
+              <li><b>Personal access tokens</b> → <b>Tokens (classic)</b></li>
+              <li><b>Generate new token (classic)</b> par click karein</li>
+              <li>Sirf <code class="text-emerald-400">repo</code> aur <code class="text-emerald-400">workflow</code> checkbox tick karein</li>
+              <li>Generate karein aur token yahan paste karein!</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ghOwner" class="block text-xs font-medium text-slate-300 mb-1.5">GitHub Username</label>
+            <input id="ghOwner" type="text" placeholder="e.g., vishesh123"
+              class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600" />
+          </div>
+          <div>
+            <label for="ghRepo" class="block text-xs font-medium text-slate-300 mb-1.5">Repository Name</label>
+            <input id="ghRepo" type="text" placeholder="e.g., html-to-apk"
+              class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600" />
+          </div>
+        </div>
+
+        <div>
+          <label for="ghBranch" class="block text-xs font-medium text-slate-300 mb-1.5">Branch Name</label>
+          <input id="ghBranch" type="text" value="main" placeholder="main"
+            class="w-full glass-input rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600" />
+        </div>
+      </div>
+
+      <!-- Verification Status Badge -->
+      <div id="verifyResult" class="hidden rounded-xl p-3 text-xs font-medium"></div>
+
+      <!-- Action Buttons -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button type="button" onclick="verifyConnection()" id="verifyBtn" class="px-4 py-3 rounded-xl bg-slate-800 border border-slate-600 text-white text-xs font-semibold hover:bg-slate-700 transition flex items-center justify-center gap-2">
+          Verify Connection
+        </button>
+        <button type="button" onclick="autoSetupWorkflow()" id="setupWorkflowBtn" class="px-4 py-3 rounded-xl bg-blue-600 text-white text-xs font-semibold hover:bg-blue-500 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-500/20">
+          Auto-Setup build.yml
+        </button>
+      </div>
+      <button type="button" onclick="saveAndCloseSettings()" class="w-full py-3 rounded-xl btn-primary text-white text-sm font-bold">
+        Save Settings
+      </button>
     </div>
   </div>
 
-  <canvas id="game"></canvas>
-
-  <div id="overlay">
-    <h1 id="title">TEMPLE DASH</h1>
-    <p id="subtitle">Swipe <b>Left / Right</b> lane ke liye, <b>Up</b> jump ke liye, <b>Down</b> slide ke liye.</p>
-    <button id="startBtn">RUN</button>
+  <!-- Live HTML Preview Modal -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="glass-card w-full max-w-md h-[82vh] rounded-3xl flex flex-col overflow-hidden border border-slate-700">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 bg-slate-900/90">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <span class="text-xs font-bold text-white">Live Mobile Preview</span>
+        </div>
+        <button onclick="closePreview()" class="p-1.5 rounded-lg bg-slate-800 text-slate-400 hover:text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <iframe id="previewIframe" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" class="w-full flex-1 bg-white"></iframe>
+    </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('game');
-    const ctx = canvas.getContext('2d');
-    const distEl = document.getElementById('dist');
-    const coinsEl = document.getElementById('coins');
-    const bestEl = document.getElementById('best');
-    const overlay = document.getElementById('overlay');
-    const titleEl = document.getElementById('title');
-    const subtitleEl = document.getElementById('subtitle');
-    const startBtn = document.getElementById('startBtn');
-    const soundBtn = document.getElementById('soundBtn');
-
-    let w, h, dpr;
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      w = window.innerWidth;
-      h = window.innerHeight;
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
-
-    // Lightweight Web Audio synth SFX
-    let soundOn = true;
-    let audioCtx = null;
-    function beep(freq, dur, type = 'sine', vol = 0.08) {
-      if (!soundOn) return;
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + dur);
-      } catch (_) {}
-    }
-    soundBtn.addEventListener('click', () => {
-      soundOn = !soundOn;
-      soundBtn.textContent = soundOn ? '🔊' : '🔇';
-    });
-
-    let playing = false;
-    let animId;
-    let distance = 0;
-    let coins = 0;
-    let best = Number(localStorage.getItem('templeDashBest') || 0);
-    bestEl.textContent = best;
-
-    let speed = 15;
-    let roadOffset = 0;
-    let spawnCooldown = 0;
-    let shake = 0;
-    let runCycle = 0;
-    let entities = [];
-    let particles = [];
-
-    const player = {
-      lane: 0,
-      visualLane: 0,
-      yOffset: 0,
-      vy: 0,
-      jumping: false,
-      sliding: false,
-      slideTimer: 0
+    // =========================================================================
+    // GLOBAL STATE & LOCALSTORAGE KEYS
+    // =========================================================================
+    const STORAGE_KEY = 'apkforge_config_v1';
+    let state = {
+      file: null,
+      fileType: null, // 'html' | 'zip'
+      fileTextPreview: '',
+      outputFormat: 'both',
+      pollingTimer: null,
+      elapsedInterval: null,
+      startTime: null
     };
 
-    function project(lane, z) {
-      const horizonY = h * 0.30;
-      const fov = 270;
-      const scale = fov / (fov + z);
-      const roadWidthAtPlayer = Math.min(w * 0.9, 440);
-      const laneSpacing = (roadWidthAtPlayer / 3) * scale;
-      const x = w / 2 + lane * laneSpacing;
-      const y = horizonY + (h - horizonY - 36) * scale;
-      return { x, y, scale };
-    }
+    // GitHub Actions Workflow YAML (Capacitor + HTML/ZIP support)
+    const WORKFLOW_YAML = `name: Build APK & AAB
 
-    function spawnParticles(x, y, color, count = 10) {
-      for (let i = 0; i < count; i++) {
-        particles.push({
-          x, y,
-          vx: (Math.random() - 0.5) * 7,
-          vy: (Math.random() - 0.8) * 6,
-          life: 1,
-          size: 2 + Math.random() * 4,
-          color
-        });
-      }
-    }
+on:
+  workflow_dispatch:
+    inputs:
+      app_name:
+        description: 'App Name'
+        required: true
+        default: 'MyWebApp'
+      app_id:
+        description: 'Package Name'
+        required: true
+        default: 'com.apkforge.mywebapp'
+      output_format:
+        description: 'Output Format (both, apk, aab)'
+        required: true
+        default: 'both'
 
-    function moveLeft() {
-      if (playing && player.lane > -1) {
-        player.lane--;
-        beep(260, 0.07, 'triangle', 0.06);
-      }
-    }
-    function moveRight() {
-      if (playing && player.lane < 1) {
-        player.lane++;
-        beep(300, 0.07, 'triangle', 0.06);
-      }
-    }
-    function jump() {
-      if (playing && !player.jumping) {
-        player.jumping = true;
-        player.sliding = false;
-        player.vy = 18.5;
-        beep(440, 0.12, 'sine', 0.07);
-        const p = project(player.visualLane, 20);
-        spawnParticles(p.x, p.y, '#d6d3d1', 8);
-      }
-    }
-    function slide() {
-      if (playing && !player.sliding) {
-        player.sliding = true;
-        player.slideTimer = 30;
-        if (player.jumping) player.vy = -17;
-        beep(180, 0.11, 'sawtooth', 0.04);
-      }
-    }
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-    let startX = 0, startY = 0;
-    canvas.addEventListener('touchstart', (e) => {
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    }, { passive: true });
-    canvas.addEventListener('touchend', (e) => {
-      if (!playing) return;
-      const dx = e.changedTouches[0].clientX - startX;
-      const dy = e.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 26) moveRight();
-        else if (dx < -26) moveLeft();
-      } else {
-        if (dy < -26) jump();
-        else if (dy > 26) slide();
-      }
-    }, { passive: true });
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowLeft' || e.key === 'a') moveLeft();
-      if (e.key === 'ArrowRight' || e.key === 'd') moveRight();
-      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') jump();
-      if (e.key === 'ArrowDown' || e.key === 's') slide();
+      - name: Prepare Web Bundle
+        run: |
+          mkdir -p www
+          if [ -f "www/bundle.zip" ]; then
+            echo "Found www/bundle.zip — extracting..."
+            sudo apt-get update && sudo apt-get install -y unzip
+            unzip -o www/bundle.zip -d www/
+            rm -f www/bundle.zip
+          fi
+          if [ ! -f "www/index.html" ]; then
+            echo "Error: index.html not found inside www/!"
+            exit 1
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Initialize Capacitor & Add Android
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "\${{ github.event.inputs.app_name }}" "\${{ github.event.inputs.app_id }}" --web-dir www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build Debug APK
+        if: \${{ github.event.inputs.output_format == 'both' || github.event.inputs.output_format == 'apk' }}
+        working-directory: ./android
+        run: ./gradlew assembleDebug
+
+      - name: Build Release AAB (Unsigned)
+        if: \${{ github.event.inputs.output_format == 'both' || github.event.inputs.output_format == 'aab' }}
+        working-directory: ./android
+        run: ./gradlew bundleRelease
+
+      - name: Upload APK Artifact
+        if: \${{ github.event.inputs.output_format == 'both' || github.event.inputs.output_format == 'apk' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload AAB Artifact
+        if: \${{ github.event.inputs.output_format == 'both' || github.event.inputs.output_format == 'aab' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
+`;
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadConfig();
+      setupDropZone();
+      if (isConfigComplete()) {
+        verifyConnection(true);
+        fetchRecentBuilds();
+      }
     });
 
-    function startGame() {
-      distance = 0;
-      coins = 0;
-      speed = 15;
-      shake = 0;
-      entities = [];
-      particles = [];
-      spawnCooldown = 24;
-      player.lane = 0;
-      player.visualLane = 0;
-      player.yOffset = 0;
-      player.vy = 0;
-      player.jumping = false;
-      player.sliding = false;
-      player.slideTimer = 0;
-      distEl.textContent = '0';
-      coinsEl.textContent = '0';
-      playing = true;
-      overlay.style.display = 'none';
-      loop();
-    }
-
-    function gameOver() {
-      playing = false;
-      shake = 18;
-      beep(110, 0.35, 'sawtooth', 0.12);
-      const p = project(player.visualLane, 20);
-      spawnParticles(p.x, p.y - 35, '#ef4444', 22);
-      cancelAnimationFrame(animId);
-      const d = Math.floor(distance);
-      if (d > best) {
-        best = d;
-        localStorage.setItem('templeDashBest', best);
-        bestEl.textContent = best;
-      }
-      titleEl.textContent = 'CAUGHT!';
-      subtitleEl.textContent = `${d}m run • ${coins} coins • Best ${best}m`;
-      startBtn.textContent = 'RUN AGAIN';
-      overlay.style.display = 'flex';
-    }
-
-    function spawnWave() {
-      const lanes = [-1, 0, 1];
-      const obsLane = lanes[Math.floor(Math.random() * 3)];
-      const r = Math.random();
-      if (r < 0.36) entities.push({ type: 'low', lane: obsLane, z: 1350 });
-      else if (r < 0.68) entities.push({ type: 'high', lane: obsLane, z: 1350 });
-      else entities.push({ type: 'pillar', lane: obsLane, z: 1350 });
-
-      const freeLanes = lanes.filter(l => l !== obsLane);
-      const coinLane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
-      for (let i = 0; i < 3; i++) {
-        entities.push({ type: 'coin', lane: coinLane, z: 1300 + i * 95, phase: i * 0.6 });
+    function getConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch {
+        return {};
       }
     }
 
-    function drawBackground() {
-      const horizonY = h * 0.30;
-
-      // Golden temple dusk sky
-      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
-      sky.addColorStop(0, '#0f172a');
-      sky.addColorStop(0.45, '#451a03');
-      sky.addColorStop(0.82, '#b45309');
-      sky.addColorStop(1, '#fbbf24');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, horizonY);
-
-      // Sun glow
-      const sunGrad = ctx.createRadialGradient(w / 2, horizonY - 12, 8, w / 2, horizonY - 12, 110);
-      sunGrad.addColorStop(0, 'rgba(254, 249, 195, 0.95)');
-      sunGrad.addColorStop(0.35, 'rgba(251, 191, 36, 0.45)');
-      sunGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
-      ctx.fillStyle = sunGrad;
-      ctx.beginPath();
-      ctx.arc(w / 2, horizonY - 12, 110, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Distant temple ruins silhouette
-      ctx.fillStyle = '#24140a';
-      const towers = [-260, -160, -70, 70, 160, 260];
-      towers.forEach((tx, idx) => {
-        const th = idx === 2 || idx === 3 ? 62 : 42;
-        ctx.fillRect(w / 2 + tx - 18, horizonY - th, 36, th);
-        ctx.beginPath();
-        ctx.moveTo(w / 2 + tx - 24, horizonY - th);
-        ctx.lineTo(w / 2 + tx, horizonY - th - 18);
-        ctx.lineTo(w / 2 + tx + 24, horizonY - th);
-        ctx.closePath();
-        ctx.fill();
-      });
-
-      // Jungle ground
-      const ground = ctx.createLinearGradient(0, horizonY, 0, h);
-      ground.addColorStop(0, '#1a2e16');
-      ground.addColorStop(1, '#091208');
-      ctx.fillStyle = ground;
-      ctx.fillRect(0, horizonY, w, h - horizonY);
-
-      // Stone path
-      const pTopL = project(-1.58, 1400);
-      const pTopR = project(1.58, 1400);
-      const pBotL = project(-1.58, 0);
-      const pBotR = project(1.58, 0);
-
-      const pathGrad = ctx.createLinearGradient(0, horizonY, 0, h);
-      pathGrad.addColorStop(0, '#3a2c20');
-      pathGrad.addColorStop(0.5, '#6b533e');
-      pathGrad.addColorStop(1, '#8c6f52');
-
-      ctx.beginPath();
-      ctx.moveTo(pTopL.x, pTopL.y);
-      ctx.lineTo(pTopR.x, pTopR.y);
-      ctx.lineTo(pBotR.x, pBotR.y);
-      ctx.lineTo(pBotL.x, pBotL.y);
-      ctx.closePath();
-      ctx.fillStyle = pathGrad;
-      ctx.fill();
-
-      // Side stone curbs
-      ctx.strokeStyle = '#d6d3d1';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(pTopL.x, pTopL.y);
-      ctx.lineTo(pBotL.x, pBotL.y);
-      ctx.moveTo(pTopR.x, pTopR.y);
-      ctx.lineTo(pBotR.x, pBotR.y);
-      ctx.stroke();
-
-      // Scrolling tiles
-      roadOffset = (roadOffset + speed) % 110;
-      for (let z = 110 - roadOffset; z < 1400; z += 110) {
-        const l = project(-1.55, z);
-        const r = project(1.55, z);
-        ctx.strokeStyle = 'rgba(20, 14, 9, 0.42)';
-        ctx.lineWidth = Math.max(1, 3 * l.scale);
-        ctx.beginPath();
-        ctx.moveTo(l.x, l.y);
-        ctx.lineTo(r.x, r.y);
-        ctx.stroke();
-
-        // Side torch pillars
-        [-1.78, 1.78].forEach(side => {
-          const tp = project(side, z);
-          const hTorch = 46 * tp.scale;
-          ctx.fillStyle = '#44403c';
-          ctx.fillRect(tp.x - 5 * tp.scale, tp.y - hTorch, 10 * tp.scale, hTorch);
-          ctx.fillStyle = '#fb923c';
-          ctx.beginPath();
-          ctx.arc(tp.x, tp.y - hTorch, 6 * tp.scale, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      }
-
-      // Lane dividers
-      ctx.strokeStyle = 'rgba(254, 243, 199, 0.22)';
-      ctx.lineWidth = 2;
-      [-0.5, 0.5].forEach(d => {
-        const top = project(d, 1400);
-        const bot = project(d, 0);
-        ctx.beginPath();
-        ctx.moveTo(top.x, top.y);
-        ctx.lineTo(bot.x, bot.y);
-        ctx.stroke();
-      });
+    function saveConfigObj(cfg) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
     }
 
-    function drawEntity(ent) {
-      const p = project(ent.lane, ent.z);
-      const s = p.scale;
+    function isConfigComplete() {
+      const c = getConfig();
+      return Boolean(c.token && c.owner && c.repo && c.branch);
+    }
 
-      if (ent.type === 'coin') {
-        const bob = Math.sin(distance * 0.2 + (ent.phase || 0)) * 5 * s;
-        const spin = Math.abs(Math.cos(distance * 0.16 + (ent.phase || 0)));
-        const rx = Math.max(3 * s, 15 * s * spin);
-        const ry = 15 * s;
+    function loadConfig() {
+      const c = getConfig();
+      document.getElementById('ghToken').value = c.token || '';
+      document.getElementById('ghOwner').value = c.owner || '';
+      document.getElementById('ghRepo').value = c.repo || '';
+      document.getElementById('ghBranch').value = c.branch || 'main';
+    }
 
-        ctx.save();
-        ctx.translate(p.x, p.y - 30 * s + bob);
-        ctx.fillStyle = '#facc15';
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 2 * s;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-      } else if (ent.type === 'low') {
-        const bw = 104 * s, bh = 40 * s;
-        const grad = ctx.createLinearGradient(0, p.y - bh, 0, p.y);
-        grad.addColorStop(0, '#d97706');
-        grad.addColorStop(1, '#78350f');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(p.x - bw / 2, p.y - bh, bw, bh, 5 * s);
-        ctx.fill();
-        ctx.strokeStyle = '#fde68a';
-        ctx.lineWidth = 2 * s;
-        ctx.stroke();
-      } else if (ent.type === 'high') {
-        const bw = 112 * s, bh = 38 * s;
-        const barY = p.y - 104 * s;
-        ctx.fillStyle = '#57534e';
-        ctx.fillRect(p.x - bw / 2, p.y - 108 * s, 12 * s, 108 * s);
-        ctx.fillRect(p.x + bw / 2 - 12 * s, p.y - 108 * s, 12 * s, 108 * s);
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(p.x - bw / 2, barY, bw, bh);
-        ctx.fillStyle = '#fca5a5';
-        ctx.fillRect(p.x - bw / 2, barY + bh * 0.4, bw, bh * 0.2);
-      } else if (ent.type === 'pillar') {
-        const bw = 92 * s, bh = 140 * s;
-        const grad = ctx.createLinearGradient(p.x - bw / 2, 0, p.x + bw / 2, 0);
-        grad.addColorStop(0, '#292524');
-        grad.addColorStop(0.5, '#78716c');
-        grad.addColorStop(1, '#1c1917');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(p.x - bw / 2, p.y - bh, bw, bh, 8 * s);
-        ctx.fill();
-        ctx.strokeStyle = '#f87171';
-        ctx.lineWidth = 2 * s;
-        ctx.stroke();
+    function saveAndCloseSettings() {
+      const cfg = {
+        token: document.getElementById('ghToken').value.trim(),
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        branch: document.getElementById('ghBranch').value.trim() || 'main'
+      };
+      saveConfigObj(cfg);
+      showToast('Settings saved locally!', 'success');
+      closeSettings();
+      if (isConfigComplete()) {
+        verifyConnection(true);
+        fetchRecentBuilds();
       }
     }
 
-    function drawPlayer() {
-      const prevLane = player.visualLane;
-      player.visualLane += (player.lane - player.visualLane) * 0.24;
-      const tilt = (player.lane - prevLane) * 1.4;
+    // =========================================================================
+    // UI HELPERS (MODALS, TOASTS, FORMATTER)
+    // =========================================================================
+    function openSettings() {
+      loadConfig();
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
 
-      if (player.jumping) {
-        player.yOffset += player.vy;
-        player.vy -= 1.25;
-        if (player.yOffset <= 0) {
-          player.yOffset = 0;
-          player.vy = 0;
-          player.jumping = false;
-        }
-      }
-      if (player.sliding) {
-        player.slideTimer--;
-        if (player.slideTimer <= 0) player.sliding = false;
-      }
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
 
-      runCycle += speed * 0.032;
-      const legSwing = player.jumping || player.sliding ? 6 : Math.sin(runCycle) * 14;
+    function toggleTokenVisibility() {
+      const inp = document.getElementById('ghToken');
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+    }
 
-      const p = project(player.visualLane, 20);
-      const px = p.x;
-      const py = p.y - player.yOffset;
+    function toggleTokenHelp() {
+      document.getElementById('tokenHelpBox').classList.toggle('hidden');
+    }
 
-      // Ground shadow
-      const shadowScale = Math.max(0.4, 1 - player.yOffset / 220);
-      ctx.fillStyle = 'rgba(0,0,0,0.45)';
-      ctx.beginPath();
-      ctx.ellipse(px, p.y + 2, 26 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
-      ctx.fill();
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200',
+        error: 'bg-rose-500/20 border-rose-500/40 text-rose-200',
+        info: 'bg-blue-500/20 border-blue-500/40 text-blue-200'
+      };
+      const el = document.createElement('div');
+      el.className = `glass-card px-4 py-3 rounded-xl border text-xs font-medium shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
 
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(tilt);
+    function formatBytes(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
 
-      if (player.sliding) {
-        // Sliding pose
-        ctx.fillStyle = '#0284c7';
-        ctx.beginPath();
-        ctx.roundRect(-28, -28, 56, 22, 10);
-        ctx.fill();
-        ctx.fillStyle = '#fde68a';
-        ctx.beginPath();
-        ctx.arc(24, -20, 11, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#ef4444';
-        ctx.fillRect(14, -26, 20, 5);
+    function timeAgo(isoStr) {
+      const sec = Math.floor((Date.now() - new Date(isoStr).getTime()) / 1000);
+      if (sec < 60) return `${sec}s ago`;
+      const min = Math.floor(sec / 60);
+      if (min < 60) return `${min}m ago`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}h ago`;
+      return `${Math.floor(hr / 24)}d ago`;
+    }
+
+    function setConnectionUI(connected, label) {
+      const dot = document.getElementById('statusDot');
+      const txt = document.getElementById('statusText');
+      const banner = document.getElementById('setupBanner');
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        txt.textContent = label || 'Connected';
+        txt.className = 'hidden sm:inline text-emerald-300';
+        banner.classList.add('hidden');
       } else {
-        // Legs
-        ctx.strokeStyle = '#1e293b';
-        ctx.lineWidth = 8;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-7, -26);
-        ctx.lineTo(-7 - legSwing, -2);
-        ctx.moveTo(7, -26);
-        ctx.lineTo(7 + legSwing, -2);
-        ctx.stroke();
-
-        // Torso
-        const torsoGrad = ctx.createLinearGradient(0, -64, 0, -24);
-        torsoGrad.addColorStop(0, '#38bdf8');
-        torsoGrad.addColorStop(1, '#0369a1');
-        ctx.fillStyle = torsoGrad;
-        ctx.beginPath();
-        ctx.roundRect(-16, -64, 32, 40, 10);
-        ctx.fill();
-
-        // Head
-        ctx.fillStyle = '#fed7aa';
-        ctx.beginPath();
-        ctx.arc(0, -78, 13, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Adventurer headband
-        ctx.fillStyle = '#dc2626';
-        ctx.fillRect(-13, -84, 26, 6);
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        txt.textContent = label || 'Setup Needed';
+        txt.className = 'hidden sm:inline text-slate-300';
+        banner.classList.remove('hidden');
       }
-      ctx.restore();
     }
 
-    function drawParticles() {
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const pt = particles[i];
-        pt.x += pt.vx;
-        pt.y += pt.vy;
-        pt.vy += 0.35;
-        pt.life -= 0.045;
-        if (pt.life <= 0) {
-          particles.splice(i, 1);
-          continue;
+    // Safe UTF-8 & Binary to Base64 Encoder
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = reader.result || '';
+          const base64 = result.split(',')[1];
+          resolve(base64);
+        };
+        reader.onerror = () => reject(new Error('File read failed'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    // =========================================================================
+    // GITHUB REST API HELPERS
+    // =========================================================================
+    async function ghFetch(endpoint, options = {}, overrideCfg = null) {
+      const c = overrideCfg || getConfig();
+      if (!c.token || !c.owner || !c.repo) {
+        throw new Error('Pehle Settings mein GitHub Token, Username aur Repo Name fill karein.');
+      }
+      const res = await fetch(`https://api.github.com${endpoint}`, {
+        ...options,
+        headers: {
+          'Authorization': `Bearer ${c.token}`,
+          'Accept': 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(options.headers || {})
         }
-        ctx.globalAlpha = Math.max(0, pt.life);
-        ctx.fillStyle = pt.color;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
+      });
+      return res;
     }
 
-    function loop() {
-      if (!playing) return;
-      ctx.save();
-      if (shake > 0) {
-        ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
-        shake *= 0.85;
+    async function verifyConnection(silent = false) {
+      const tempCfg = {
+        token: document.getElementById('ghToken').value.trim() || getConfig().token,
+        owner: document.getElementById('ghOwner').value.trim() || getConfig().owner,
+        repo: document.getElementById('ghRepo').value.trim() || getConfig().repo,
+        branch: document.getElementById('ghBranch').value.trim() || getConfig().branch || 'main'
+      };
+      const resultBox = document.getElementById('verifyResult');
+      const btn = document.getElementById('verifyBtn');
+      if (!silent) {
+        btn.disabled = true;
+        btn.textContent = 'Checking...';
       }
 
-      ctx.clearRect(-30, -30, w + 60, h + 60);
+      try {
+        const res = await ghFetch(`/repos/${tempCfg.owner}/${tempCfg.repo}`, {}, tempCfg);
+        if (!res.ok) {
+          throw new Error(res.status === 401 ? 'Token invalid hai (401).' : res.status === 404 ? 'Repository nahi mili (404). Naam & token scope check karein.' : `GitHub Error (${res.status})`);
+        }
+        const data = await res.json();
+        setConnectionUI(true, data.name);
+        if (!silent) {
+          resultBox.className = 'rounded-xl p-3 text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300';
+          resultBox.textContent = `Connected to ${data.full_name} (${data.private ? 'Private' : 'Public'})!`;
+          resultBox.classList.remove('hidden');
+          showToast('GitHub repository connected!', 'success');
+        }
+      } catch (err) {
+        setConnectionUI(false, 'Disconnected');
+        if (!silent) {
+          resultBox.className = 'rounded-xl p-3 text-xs font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300';
+          resultBox.textContent = err.message;
+          resultBox.classList.remove('hidden');
+        }
+      } finally {
+        if (!silent) {
+          btn.disabled = false;
+          btn.textContent = 'Verify Connection';
+        }
+      }
+    }
 
-      distance += speed * 0.026;
-      speed = Math.min(29, 15 + distance * 0.013);
-      distEl.textContent = Math.floor(distance);
+    async function getFileSha(path, cfg) {
+      try {
+        const res = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${path}?ref=${encodeURIComponent(cfg.branch)}`, {}, cfg);
+        if (res.ok) {
+          const data = await res.json();
+          return data.sha || null;
+        }
+      } catch {
+        return null;
+      }
+      return null;
+    }
 
-      drawBackground();
+    async function autoSetupWorkflow() {
+      const cfg = {
+        token: document.getElementById('ghToken').value.trim(),
+        owner: document.getElementById('ghOwner').value.trim(),
+        repo: document.getElementById('ghRepo').value.trim(),
+        branch: document.getElementById('ghBranch').value.trim() || 'main'
+      };
+      if (!cfg.token || !cfg.owner || !cfg.repo) {
+        showToast('Pehle Token, Username aur Repo Name enter karein.', 'error');
+        return;
+      }
+      saveConfigObj(cfg);
 
-      spawnCooldown--;
-      if (spawnCooldown <= 0) {
-        spawnWave();
-        spawnCooldown = Math.max(30, 58 - Math.floor(distance * 0.055));
+      const btn = document.getElementById('setupWorkflowBtn');
+      const resultBox = document.getElementById('verifyResult');
+      btn.disabled = true;
+      btn.textContent = 'Setting up...';
+
+      try {
+        const path = '.github/workflows/build.yml';
+        const sha = await getFileSha(path, cfg);
+        const body = {
+          message: 'chore: setup APKForge One-Click build workflow',
+          content: utf8ToBase64(WORKFLOW_YAML),
+          branch: cfg.branch
+        };
+        if (sha) body.sha = sha;
+
+        const res = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${path}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }, cfg);
+
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData.message || `Workflow setup failed (${res.status}). Check 'workflow' scope in your token.`);
+        }
+
+        resultBox.className = 'rounded-xl p-3 text-xs font-medium bg-emerald-500/15 border border-emerald-500/30 text-emerald-300';
+        resultBox.textContent = 'build.yml successfully repo mein create/update ho gaya!';
+        resultBox.classList.remove('hidden');
+        showToast('Workflow build.yml ready!', 'success');
+      } catch (err) {
+        resultBox.className = 'rounded-xl p-3 text-xs font-medium bg-rose-500/15 border border-rose-500/30 text-rose-300';
+        resultBox.textContent = err.message;
+        resultBox.classList.remove('hidden');
+        showToast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Auto-Setup build.yml';
+      }
+    }
+
+    // =========================================================================
+    // PHASE 1: FILE UPLOADER & LIVE PREVIEW
+    // =========================================================================
+    function setupDropZone() {
+      const dz = document.getElementById('dropZone');
+      const input = document.getElementById('fileInput');
+
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.add('dropzone-active');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => {
+          e.preventDefault();
+          dz.classList.remove('dropzone-active');
+        });
+      });
+
+      dz.addEventListener('drop', e => {
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleSelectedFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      input.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) {
+          handleSelectedFile(e.target.files[0]);
+        }
+      });
+    }
+
+    function handleSelectedFile(file) {
+      const name = file.name.toLowerCase();
+      const isHtml = name.endsWith('.html') || name.endsWith('.htm');
+      const isZip = name.endsWith('.zip');
+      if (!isHtml && !isZip) {
+        showToast('Sirf .html ya .zip file allowed hai!', 'error');
+        return;
       }
 
-      entities.sort((a, b) => b.z - a.z);
+      state.file = file;
+      state.fileType = isHtml ? 'html' : 'zip';
 
-      for (let i = entities.length - 1; i >= 0; i--) {
-        const ent = entities[i];
-        ent.z -= speed;
-        drawEntity(ent);
+      document.getElementById('dropEmptyState').classList.add('hidden');
+      document.getElementById('fileInfoState').classList.remove('hidden');
+      document.getElementById('selectedFileName').textContent = file.name;
+      document.getElementById('selectedFileSize').textContent = `${formatBytes(file.size)} • ${isHtml ? 'Single HTML' : 'ZIP Bundle'}`;
 
-        if (ent.z < 58 && ent.z > 0 && ent.lane === player.lane) {
-          if (ent.type === 'coin') {
-            coins++;
-            coinsEl.textContent = coins;
-            beep(880, 0.08, 'sine', 0.07);
-            const p = project(ent.lane, ent.z);
-            spawnParticles(p.x, p.y - 30, '#facc15', 7);
-            entities.splice(i, 1);
-            continue;
-          } else if (ent.type === 'low' && player.yOffset < 34) {
-            gameOver();
-            ctx.restore();
-            return;
-          } else if (ent.type === 'high' && !player.sliding) {
-            gameOver();
-            ctx.restore();
-            return;
-          } else if (ent.type === 'pillar') {
-            gameOver();
-            ctx.restore();
+      const badge = document.getElementById('fileTypeBadge');
+      const previewBtn = document.getElementById('previewBtn');
+      if (isHtml) {
+        badge.textContent = 'HTML';
+        badge.className = 'w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+        previewBtn.classList.remove('hidden');
+        const reader = new FileReader();
+        reader.onload = () => { state.fileTextPreview = reader.result || ''; };
+        reader.readAsText(file);
+      } else {
+        badge.textContent = 'ZIP';
+        badge.className = 'w-11 h-11 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-blue-500/20 text-blue-400 border border-blue-500/30';
+        previewBtn.classList.add('hidden');
+        state.fileTextPreview = '';
+      }
+      showToast(`Loaded: ${file.name}`, 'success');
+    }
+
+    function clearFile(e) {
+      e.stopPropagation();
+      state.file = null;
+      state.fileType = null;
+      state.fileTextPreview = '';
+      document.getElementById('fileInput').value = '';
+      document.getElementById('fileInfoState').classList.add('hidden');
+      document.getElementById('dropEmptyState').classList.remove('hidden');
+    }
+
+    function openPreview(e) {
+      e.stopPropagation();
+      if (!state.fileTextPreview) return;
+      document.getElementById('previewIframe').srcdoc = state.fileTextPreview;
+      document.getElementById('previewModal').classList.remove('hidden');
+    }
+
+    function closePreview() {
+      document.getElementById('previewModal').classList.add('hidden');
+      document.getElementById('previewIframe').srcdoc = '';
+    }
+
+    // =========================================================================
+    // PHASE 2: APP CONFIGURATION
+    // =========================================================================
+    function handleAppNameInput(val) {
+      const slug = val.toLowerCase().replace(/[^a-z0-9]/g, '') || 'myapp';
+      document.getElementById('packageIdInput').value = `com.apkforge.${slug}`;
+    }
+
+    function selectFormat(fmt) {
+      state.outputFormat = fmt;
+      document.querySelectorAll('.format-btn').forEach(btn => {
+        if (btn.dataset.format === fmt) {
+          btn.className = 'format-btn px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-emerald-500/15 border-emerald-500/50 text-emerald-300';
+        } else {
+          btn.className = 'format-btn px-3 py-2.5 rounded-xl text-xs font-semibold border transition bg-slate-800/60 border-slate-700 text-slate-400 hover:border-slate-500';
+        }
+      });
+    }
+
+    // =========================================================================
+    // PHASE 3: ONE-CLICK BUILD PIPELINE
+    // =========================================================================
+    function setStepStatus(stepId, status, customLabel = null) {
+      const el = document.getElementById(stepId);
+      const icon = el.querySelector('.step-icon');
+      const label = el.querySelector('.step-label');
+      if (customLabel) label.textContent = customLabel;
+
+      if (status === 'pending') {
+        icon.className = 'step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-slate-800 text-slate-500 border border-slate-700 shrink-0';
+        label.className = 'font-medium text-slate-400 step-label';
+      } else if (status === 'active') {
+        icon.className = 'step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-blue-500/20 text-blue-400 border border-blue-400 animate-spin shrink-0';
+        icon.textContent = '◌';
+        label.className = 'font-semibold text-blue-300 step-label';
+      } else if (status === 'done') {
+        icon.className = 'step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 shrink-0';
+        icon.textContent = '✓';
+        label.className = 'font-semibold text-emerald-300 step-label';
+      } else if (status === 'error') {
+        icon.className = 'step-icon w-6 h-6 rounded-full flex items-center justify-center text-xs bg-rose-500/20 text-rose-400 border border-rose-500/50 shrink-0';
+        icon.textContent = '✕';
+        label.className = 'font-semibold text-rose-300 step-label';
+      }
+    }
+
+    function startElapsedTimer() {
+      stopElapsedTimer();
+      state.startTime = Date.now();
+      const timerEl = document.getElementById('elapsedTimer');
+      timerEl.classList.remove('hidden');
+      timerEl.textContent = '00:00';
+      state.elapsedInterval = setInterval(() => {
+        const diff = Math.floor((Date.now() - state.startTime) / 1000);
+        const m = String(Math.floor(diff / 60)).padStart(2, '0');
+        const s = String(diff % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function stopElapsedTimer() {
+      if (state.elapsedInterval) clearInterval(state.elapsedInterval);
+      if (state.pollingTimer) clearInterval(state.pollingTimer);
+    }
+
+    async function startBuildPipeline() {
+      if (!isConfigComplete()) {
+        showToast('Pehle Settings mein GitHub connect karein!', 'error');
+        openSettings();
+        return;
+      }
+      if (!state.file) {
+        showToast('Pehle ek .html ya .zip file upload karein!', 'error');
+        return;
+      }
+
+      const appName = document.getElementById('appNameInput').value.trim() || 'MyWebApp';
+      const appId = document.getElementById('packageIdInput').value.trim() || 'com.apkforge.mywebapp';
+      const cfg = getConfig();
+
+      const buildBtn = document.getElementById('buildBtn');
+      const pipeline = document.getElementById('pipelineContainer');
+      const downloadBox = document.getElementById('downloadContainer');
+      const logLink = document.getElementById('githubLogLink');
+
+      buildBtn.disabled = true;
+      pipeline.classList.remove('hidden');
+      downloadBox.classList.add('hidden');
+      downloadBox.innerHTML = '';
+      logLink.classList.add('hidden');
+
+      setStepStatus('step-upload', 'active', 'Encoding & uploading file to GitHub...');
+      setStepStatus('step-dispatch', 'pending', 'Triggering GitHub Actions workflow...');
+      setStepStatus('step-build', 'pending', 'Compiling Android package (Capacitor + Gradle)...');
+      setStepStatus('step-artifact', 'pending', 'Ready to Download APK / AAB');
+      startElapsedTimer();
+
+      try {
+        // 1. Upload file to www/index.html or www/bundle.zip
+        const targetPath = state.fileType === 'zip' ? 'www/bundle.zip' : 'www/index.html';
+        const base64Content = await fileToBase64(state.file);
+        const existingSha = await getFileSha(targetPath, cfg);
+
+        const uploadBody = {
+          message: `build: update ${targetPath} for ${appName}`,
+          content: base64Content,
+          branch: cfg.branch
+        };
+        if (existingSha) uploadBody.sha = existingSha;
+
+        const uploadRes = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/contents/${targetPath}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(uploadBody)
+        }, cfg);
+
+        if (!uploadRes.ok) {
+          const e = await uploadRes.json().catch(() => ({}));
+          throw new Error(`Upload fail hua: ${e.message || uploadRes.status}`);
+        }
+        setStepStatus('step-upload', 'done', `Uploaded ${targetPath} successfully`);
+
+        // 2. Dispatch GitHub Actions Workflow
+        setStepStatus('step-dispatch', 'active', 'Triggering GitHub Actions...');
+        const dispatchTime = Date.now() - 5000;
+        const dispatchRes = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/workflows/build.yml/dispatches`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ref: cfg.branch,
+            inputs: {
+              app_name: appName,
+              app_id: appId,
+              output_format: state.outputFormat
+            }
+          })
+        }, cfg);
+
+        if (!dispatchRes.ok) {
+          const e = await dispatchRes.json().catch(() => ({}));
+          throw new Error(`Workflow trigger fail hua (${dispatchRes.status}). Settings mein "Auto-Setup build.yml" dabayein. ${e.message || ''}`);
+        }
+        setStepStatus('step-dispatch', 'done', 'Workflow triggered!');
+
+        // 3. Poll Workflow Status every 8 seconds
+        setStepStatus('step-build', 'active', 'Waiting for GitHub runner (queued)...');
+        await pollBuildStatus(cfg, dispatchTime);
+
+      } catch (err) {
+        stopElapsedTimer();
+        buildBtn.disabled = false;
+        showToast(err.message, 'error');
+        setStepStatus('step-build', 'error', err.message);
+      }
+    }
+
+    async function pollBuildStatus(cfg, dispatchTime) {
+      const logLink = document.getElementById('githubLogLink');
+      const buildBtn = document.getElementById('buildBtn');
+
+      const checkRun = async () => {
+        try {
+          const res = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs?event=workflow_dispatch&per_page=1`, {}, cfg);
+          if (!res.ok) return;
+          const data = await res.json();
+          const run = data.workflow_runs && data.workflow_runs[0];
+          if (!run) return;
+
+          // Make sure we're tracking the newly triggered run
+          if (new Date(run.created_at).getTime() < dispatchTime) {
             return;
           }
-        }
-        if (ent.z < -85) entities.splice(i, 1);
-      }
 
-      drawPlayer();
-      drawParticles();
-      ctx.restore();
-      animId = requestAnimationFrame(loop);
+          logLink.href = run.html_url;
+          logLink.classList.remove('hidden');
+
+          if (run.status === 'queued' || run.status === 'waiting') {
+            setStepStatus('step-build', 'active', 'Queued — GitHub runner assign ho raha hai...');
+          } else if (run.status === 'in_progress') {
+            setStepStatus('step-build', 'active', 'Building APK & AAB on GitHub Actions (3-4 mins)...');
+          } else if (run.status === 'completed') {
+            stopElapsedTimer();
+            buildBtn.disabled = false;
+            fetchRecentBuilds();
+
+            if (run.conclusion === 'success') {
+              setStepStatus('step-build', 'done', 'Android build completed successfully!');
+              setStepStatus('step-artifact', 'active', 'Fetching download artifacts...');
+              await loadRunArtifacts(run.id, cfg);
+            } else {
+              setStepStatus('step-build', 'error', `Build failed (${run.conclusion}). Logs check karein.`);
+              setStepStatus('step-artifact', 'error', 'Artifacts unavailable');
+              showToast(`Build failed: ${run.conclusion}`, 'error');
+            }
+          }
+        } catch (err) {
+          console.error('Polling error:', err);
+        }
+      };
+
+      await checkRun();
+      state.pollingTimer = setInterval(checkRun, 8000);
     }
 
-    startBtn.addEventListener('click', startGame);
+    async function loadRunArtifacts(runId, cfg) {
+      const box = document.getElementById('downloadContainer');
+      const res = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs/${runId}/artifacts`, {}, cfg);
+      if (!res.ok) {
+        setStepStatus('step-artifact', 'error', 'Artifacts load nahi ho sake.');
+        return;
+      }
+      const data = await res.json();
+      const artifacts = data.artifacts || [];
+      if (!artifacts.length) {
+        setStepStatus('step-artifact', 'error', 'Koi artifact nahi mila.');
+        return;
+      }
+
+      setStepStatus('step-artifact', 'done', 'Files ready for download!');
+      box.innerHTML = artifacts.map(art => {
+        const isApk = art.name.toLowerCase().includes('apk');
+        const label = isApk ? 'Download APK' : 'Download AAB';
+        const colorCls = isApk
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+          : 'bg-blue-500/20 text-blue-300 border-blue-500/40 hover:bg-blue-500/30';
+        return `
+          <button onclick="downloadArtifact('${art.archive_download_url}', '${art.name}.zip', this)"
+            class="px-4 py-3 rounded-xl border font-bold text-sm transition flex items-center justify-center gap-2 ${colorCls}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            ${label} (${formatBytes(art.size_in_bytes)})
+          </button>`;
+      }).join('');
+      box.classList.remove('hidden');
+      showToast('Build success! Download your APK/AAB.', 'success');
+    }
+
+    // Authenticated Blob Download (works for private repos too!)
+    async function downloadArtifact(url, filename, btnEl) {
+      const cfg = getConfig();
+      const originalHtml = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'Downloading...';
+      }
+      try {
+        const res = await fetch(url, {
+          headers: {
+            'Authorization': `Bearer ${cfg.token}`,
+            'Accept': 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) throw new Error(`Download failed (${res.status})`);
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        showToast(`${filename} downloaded! (Unzip karke install karein)`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btnEl) {
+          btnEl.disabled = false;
+          btnEl.innerHTML = originalHtml;
+        }
+      }
+    }
+
+    // =========================================================================
+    // RECENT BUILDS HISTORY
+    // =========================================================================
+    async function fetchRecentBuilds() {
+      const list = document.getElementById('historyList');
+      const icon = document.getElementById('refreshHistoryIcon');
+      if (!isConfigComplete()) return;
+
+      icon.classList.add('animate-spin');
+      const cfg = getConfig();
+      try {
+        const res = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs?per_page=5`, {}, cfg);
+        if (!res.ok) throw new Error('History fetch failed');
+        const data = await res.json();
+        const runs = data.workflow_runs || [];
+
+        if (!runs.length) {
+          list.innerHTML = '<p class="text-xs text-slate-500 text-center py-5">Abhi tak koi build run nahi hua hai.</p>';
+          return;
+        }
+
+        const htmlParts = await Promise.all(runs.map(async run => {
+          const isSuccess = run.conclusion === 'success';
+          const isFailed = run.conclusion === 'failure';
+          const badgeClass = isSuccess
+            ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+            : isFailed
+              ? 'bg-rose-500/15 text-rose-400 border-rose-500/30'
+              : 'bg-blue-500/15 text-blue-400 border-blue-500/30';
+          const badgeText = run.conclusion || run.status;
+
+          let artifactBtns = '';
+          if (isSuccess) {
+            try {
+              const aRes = await ghFetch(`/repos/${cfg.owner}/${cfg.repo}/actions/runs/${run.id}/artifacts`, {}, cfg);
+              if (aRes.ok) {
+                const aData = await aRes.json();
+                artifactBtns = (aData.artifacts || []).map(art => `
+                  <button onclick="downloadArtifact('${art.archive_download_url}', '${art.name}.zip', this)"
+                    class="px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-[11px] font-semibold text-white hover:border-emerald-500/50 transition">
+                    ↓ ${art.name.includes('apk') ? 'APK' : 'AAB'}
+                  </button>`).join('');
+              }
+            } catch {}
+          }
+
+          return `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-semibold text-white truncate">${run.name}</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${badgeClass}">${badgeText}</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Run #${run.run_number} • ${timeAgo(run.created_at)}</p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${artifactBtns}
+                <a href="${run.html_url}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] text-slate-300 hover:text-white transition">Logs</a>
+              </div>
+            </div>`;
+        }));
+
+        list.innerHTML = htmlParts.join('');
+      } catch (err) {
+        list.innerHTML = `<p class="text-xs text-rose-400 text-center py-4">${err.message}</p>`;
+      } finally {
+        icon.classList.remove('animate-spin');
+      }
+    }
   </script>
 </body>
 </html>
